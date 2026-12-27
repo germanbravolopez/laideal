@@ -6,7 +6,7 @@ Map of the `docs/` folder. To find a file, class or concept use [INDEX.md](./IND
 
 | Document | Content |
 |----------|---------|
-| [ai_agent_instructions.md](./ai_agent_instructions.md) | Agent briefing: file map, doc map, skills, obligations |
+| [ai_agent_instructions.md](./ai_agent_instructions.md) | Agent briefing: doc map, review and merge rules, obligations, business rules |
 | [architecture.md](./architecture.md) | Modules and dependencies, data flows, database schema |
 | [INDEX.md](./INDEX.md) | Where to find any file, concept or topic |
 | [progress_tracker.md](./progress_tracker.md) | Current status, open issues, backlog |

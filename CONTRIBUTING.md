@@ -13,8 +13,8 @@ One maintainer, mostly working with AI coding agents (Claude Code), for one shop
 
 1. Work on `develop`, or on a short-lived branch cut from it. Never commit on `master`.
 2. Cover the change with a test: a unit or end-to-end suite (`tests/`), or a UI smoke step (`tests/ui/`) for a window or flow. Run: [README §Tests](README.md#tests). Write: [`docs/testing/`](docs/testing/README.md).
-3. A change touching invoices, the `verifactu_*` columns, ticket numbering, row edits or deletes, or the printed QR is also reviewed against [`verifactu-requirements.md`](docs/modules/verifactu/verifactu-requirements.md); the `verifactu-compliance-auditor` agent runs on those changes at release time.
-4. Build, run `ctest` until green, update the docs (the [`/update-docs`](.claude/skills/update-docs/SKILL.md) checklist).
+3. A change touching invoices, the `verifactu_*` columns, ticket numbering, row edits or deletes, or the printed QR is checked against [`verifactu-requirements.md`](docs/modules/verifactu/verifactu-requirements.md) by its author and says so in its milestone entry. The Verifactu compliance review (the `verifactu-compliance-auditor` agent) runs once per release, on everything since the previous one (Release X.Y, step 2), not on each change.
+4. Build and run every suite until green (`.\make test`; Claude uses [`/verify`](.claude/skills/verify/SKILL.md)), update the docs (the [`/update-docs`](.claude/skills/update-docs/SKILL.md) checklist).
 5. Commit with a single-line message in the style of `git log`.
 
 ---
@@ -56,6 +56,8 @@ gh pr merge --auto --merge --delete-branch  # merges once the checks pass
 
 Without the GitHub CLI: open the pull request on github.com, wait for the checks, *Create a merge commit*, delete the branch.
 
+The maintainer merges. Claude Code stops when the checks are green and hands over the `gh pr merge` command: `.claude/settings.json` denies it merging pull requests, editing GitHub releases and pushing tags, because a merge into `master` publishes to the shop and cannot be undone.
+
 ### Release X.Y
 
 A release is a pull request `develop` -> `master`. Merging it is the release: the push to `master` builds, tests, tags `X.Y` on the merge commit and publishes the GitHub Release. The `/release` skill drives these steps.
@@ -73,8 +75,8 @@ A release is a pull request `develop` -> `master`. Merging it is the release: th
    gh pr create --base master --head develop --title "Release X.Y" `
        --body "Release X.Y - see the X.Y section of releases_notes.txt / the GitHub release."
    ```
-   CI runs `build`, `ui-smoke` and the `release` dry run (the installer is the run's `installer` artifact). Meanwhile review the diff (`/code-review`), run the Verifactu compliance review when the diff touches the areas of step 3 of "Every change", and read the `ui-smoke` artifact (part 1 of [`smoke_test.md`](docs/testing/smoke_test.md)). Fix findings on `develop`; the PR picks them up.
-3. Merge with a merge commit (not squash, not rebase) and keep `develop`: `gh pr merge --auto --merge`, or *Create a merge commit* on github.com.
+   CI runs `build`, `ui-smoke` and the `release` dry run (the installer is the run's `installer` artifact). Meanwhile review the diff (`/code-review`), run the Verifactu compliance review on `git diff <previous-tag>..develop -- src/` (the one point where it runs; skip it only when the diff touches none of the areas of step 3 of "Every change"), and read the `ui-smoke` artifact (part 1 of [`smoke_test.md`](docs/testing/smoke_test.md)). Fix findings on `develop`; the PR picks them up.
+3. The maintainer merges with a merge commit (not squash, not rebase) and keeps `develop`: `gh pr merge <PR#> --auto --merge`, or *Create a merge commit* on github.com.
 4. Watch the publishing run: `gh run watch`, then `gh release view X.Y` lists the zip, the installer and its `.sha256`.
 5. Bring the merge commit back into `develop`:
    ```powershell
@@ -97,7 +99,7 @@ git checkout -b hotfix/X.Y
 ```
 
 1. Fix the root cause with a regression test that fails without it ([`/debugging`](.claude/skills/debugging/SKILL.md)). Bump `CMakeLists.txt` to `X.Y`, add an `X.Y` entry to both notes files, commit.
-2. Open the PR `hotfix/X.Y` -> `master`; review the diff while CI runs, plus the compliance review when it applies. Merge with `gh pr merge --auto --merge --delete-branch`: the push to `master` publishes `X.Y`.
+2. Open the PR `hotfix/X.Y` -> `master`; review the diff while CI runs, plus the compliance review when the fix touches the areas of step 3 of "Every change". The maintainer merges with `gh pr merge <PR#> --auto --merge --delete-branch`: the push to `master` publishes `X.Y`.
 3. Bring the fix into `develop` (it can conflict with newer work); the next release must use a higher version:
    ```powershell
    git checkout develop

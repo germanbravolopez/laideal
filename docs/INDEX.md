@@ -8,7 +8,7 @@ Quick-find: use Ctrl+F for a file, class, concept or topic. `x.*` means `x.h` an
 |------|---------|
 | [../README.md](../README.md) | Project, requirements, build and test commands, configuration keys |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Rules for every change, branches, release procedure, hotfix |
-| [ai_agent_instructions.md](ai_agent_instructions.md) | Agent briefing: file map, doc map, skills, obligations |
+| [ai_agent_instructions.md](ai_agent_instructions.md) | Agent briefing: doc map, review and merge rules, obligations, business rules |
 | [architecture.md](architecture.md) | Modules and dependencies, data flows, database schema |
 | [README.md](README.md) | Map of the docs folder |
 | [progress_tracker.md](progress_tracker.md) | Current status, open issues, backlog |
@@ -47,10 +47,13 @@ Skills (`.claude/skills/<name>/SKILL.md`; read the file when the skill applies):
 | `/update-docs` | Checklist to keep the docs current; size limits |
 | `/update-skills` | Create or change skills and subagents |
 | `/coding-guidelines` | Language, naming, Qt, DB and safety rules; `audit.md` is the audit checklist |
-| `/release` | Manual only: release X.Y end to end |
+| `/verify` | Build and run the suites (`scripts/check.ps1`), report only failures; before calling work done |
+| `/release` | Manual only: release X.Y up to the merge, which the user runs |
 | `/code-review`, `/security-review`, `/simplify`, `/init` | Built in |
 
-Subagents (`.claude/agents/<name>.md`, run with `Agent` and `subagent_type`): `dead-code-finder`, `test-engineer`, `verifactu-compliance-auditor`, `guidelines-auditor`. Roles and tiers: [ai_agent_instructions.md](ai_agent_instructions.md#skills-and-subagents).
+Subagents (`.claude/agents/<name>.md`, run with `Agent` and `subagent_type`; model tier in each file's `model:` frontmatter): `dead-code-finder` (methods declared but never called), `test-engineer` (Qt Test coverage, each test proven to fail without the fix), `guidelines-auditor` (the `audit.md` checklist), `verifactu-compliance-auditor` (read-only legal review, run during `/release`).
+
+Claude Code settings: `.claude/settings.json` (deny rules for merges, releases, tag pushes and secret files; the Stop hook `.claude/hooks/stop-verify.ps1` that reminds Claude to run `/verify`).
 
 ## Source files
 
@@ -101,6 +104,7 @@ Subagents (`.claude/agents/<name>.md`, run with `Agent` and `subagent_type`): `d
 | `CMakeLists.txt` | Root project (version, subdirectories, `LAIDEAL_UI_TEST`) |
 | `src/<module>/CMakeLists.txt` | One static library per module; `src/app/` also builds `laideal` |
 | `make.ps1`, `make.cmd` | Task runner: build, test, UI smoke, AEAT runs ([README](../README.md#build)) |
+| `scripts/check.ps1` | `make.ps1 test` (+ `mkdocs build` with `-Docs`), exits non-zero at the first failure; what `/verify` runs |
 | `.github/workflows/ci.yml` | `build`, `ui-smoke`, `release` jobs ([CONTRIBUTING](../CONTRIBUTING.md#what-ci-runs)) |
 | `.github/workflows/docs.yml` | Builds the MkDocs site and publishes it to GitHub Pages |
 | `.github/actions/setup-toolchain/` | Qt, MinGW, Ninja, Inno Setup and ccache for every job |

@@ -6,7 +6,7 @@ argument-hint: "<symptom, ticket number, or log excerpt>"
 
 # /debugging — Find and Fix the Root Cause
 
-Stop feature work when something breaks: preserve the evidence, then follow the steps below rather than guessing. Once the cause is fixed and guarded, finish with `/tackle-issue` steps 4-7 (docs, build, `ctest`, commit).
+Stop feature work when something breaks: preserve the evidence, then follow the steps below rather than guessing. Once the cause is fixed and guarded, finish with `/tackle-issue` steps 4-8 (docs, tests, `/verify`, commit, merge handoff).
 
 ## 1. Reproduce
 
@@ -14,7 +14,7 @@ Collect evidence before reading code:
 
 - **Report**: the exact symptom, ticket number (`n_recibo`), date, screen, and filter used. Ask the user for whatever is missing — one question at a time.
 - **Log**: `~/.laideal.log` (rotated to `~/.laideal.log.old` past 5 MB). Format `yyyy-MM-dd HH:mm:ss [DEBUG|WARN|CRIT|FATAL] <message>`; each launch writes a session separator. Find the session and the timestamp of the incident.
-- **Data**: the DB path is `database.path` in `~/.laideal_settings.json`. **Never write to the shop's live DB.** Copy it into the scratchpad and query the copy (`sqlite3` or a throwaway Qt Test). Rows of one ticket share `n_recibo`; inspect every row, including `pagado`, `verifactu_estado`, `verifactu_invoice_seq` and the dates.
+- **Data**: ask the user for the DB path (`database.path` in their settings). Do not open `~/.laideal_settings.json` yourself: it also holds the service key and the certificate password (DPAPI-encrypted, still secrets), and reading it is denied in `.claude/settings.json`. Leave the shop's live DB untouched, because it holds legal invoice records that cannot be rebuilt: copy it into the scratchpad and query the copy (`sqlite3` or a throwaway Qt Test). Rows of one ticket share `n_recibo`; inspect every row, including `pagado`, `verifactu_estado`, `verifactu_invoice_seq` and the dates.
 - **AEAT**: for a submission/query problem, get the raw vendor response from the log. The vendor keeps **every submission attempt**, so expect several records per ticket.
 - **Printing**: render through `TicketRenderer` the way `tests/test_ticket_preview.cpp` does before suspecting the printer.
 
@@ -49,16 +49,11 @@ Shrink the reproduction to the smallest input that still fails: one ticket, one 
 
 ## 5. Guard
 
-Write the regression test from the minimal case (or delegate to the `test-engineer` subagent). **Prove it is not vacuous**: restore the buggy line, run `ctest`, watch the new test fail, then re-apply the fix and watch it pass. A test that passes against the bug guards nothing.
+Write the regression test from the minimal case (or delegate to the `test-engineer` subagent). Prove it is not vacuous, because a test that passes against the bug guards nothing: restore the buggy line, run `ctest`, watch the new test fail, then re-apply the fix and watch it pass.
 
 ## 6. Verify
 
-```powershell
-cmake --build build
-ctest --test-dir build --output-on-failure
-```
-
-Then state what the shop should check in the real app. If the fix touches invoices, estado, numbering or the printed QR, review that part of the diff against `docs/modules/verifactu/verifactu-requirements.md` before committing (the `verifactu-compliance-auditor` subagent runs only during `/release`).
+Run `/verify` (build + every suite). Then state what the shop should check in the real app. If the fix touches invoices, estado, numbering or the printed QR, check that part of the diff against `docs/modules/verifactu/verifactu-requirements.md` and say so in its milestone entry: the `verifactu-compliance-auditor` reviews it at `/release`, before the fix reaches the shop.
 
 ## Red flags
 

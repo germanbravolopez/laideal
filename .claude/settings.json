@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(**/*.pfx)",
+      "Read(**/*.p12)",
+      "Read(**/.laideal_settings*.json)",
+      "Read(**/laideal_settings*.json)",
+      "Read(~/.laideal_settings.json)",
+      "Read(./aeat-run/**)",
+      "Bash(git * --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git restore *)",
+      "Bash(git clean *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git branch -D *)",
+      "Bash(git push --force*)",
+      "Bash(git push * --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * --mirror*)",
+      "Bash(git push * master*)",
+      "Bash(git push *:master*)",
+      "Bash(git push *--tags*)",
+      "Bash(git push *refs/tags/*)",
+      "Bash(git push * --delete *)",
+      "Bash(gh pr merge*)",
+      "Bash(gh api *merge*)",
+      "Bash(gh release create*)",
+      "Bash(gh release delete*)",
+      "Bash(gh release upload*)",
+      "Bash(gh release edit*)",
+      "Bash(gh repo delete*)",
+      "Bash(*make* aeat-real*)",
+      "PowerShell(git * --hard*)",
+      "PowerShell(git clean *)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push * --force*)",
+      "PowerShell(git push * master*)",
+      "PowerShell(git push *:master*)",
+      "PowerShell(git push *--tags*)",
+      "PowerShell(git push *refs/tags/*)",
+      "PowerShell(gh pr merge*)",
+      "PowerShell(gh api *merge*)",
+      "PowerShell(gh release create*)",
+      "PowerShell(gh release delete*)",
+      "PowerShell(gh release upload*)",
+      "PowerShell(gh release edit*)",
+      "PowerShell(*make* aeat-real*)"
+    ],
+    "ask": [
+      "Bash(*aeat_preproduction.py*)",
+      "PowerShell(*aeat_preproduction.py*)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-File",
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-verify.ps1"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

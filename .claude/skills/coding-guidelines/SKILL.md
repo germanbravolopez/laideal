@@ -10,7 +10,7 @@ Apply these guidelines to all new code written in this project. When modifying e
 
 ---
 
-## Language rules — most important, no exceptions
+## Language rules
 
 | What | Language | Examples |
 |------|----------|---------|
@@ -18,7 +18,7 @@ Apply these guidelines to all new code written in this project. When modifying e
 | Comments | English | `// Calculate tax-inclusive total` |
 | `qDebug` / `qWarning` / `qCritical` messages | English | `qDebug() << "Invoice submitted with CSV:" << csv` |
 | User-facing UI strings | **Spanish** | `"No se ha introducido ningún cliente."` |
-| Log messages vs UI messages | If the end user of the laundry app reads it at runtime → Spanish. Everything else → English. | |
+| Log messages vs UI messages | If the end user of the laundry app reads it at runtime → Spanish (the shop works in Spanish). Everything else → English, so any developer or agent can read the code. | |
 
 User-facing means: text in `QMessageBox`, `QLabel`, window titles, `QAction` names, button text, status bar text, tooltips, and `QInputDialog` prompts.
 
@@ -38,7 +38,7 @@ User-facing means: text in `QMessageBox`, `QLabel`, window titles, `QAction` nam
 | Files | lowercase, match class name | `verifactumanager.h`, `mainwindow.cpp` |
 | Boolean variables / methods | `is`/`has`/`can` prefix | `isConfigured()`, `isPaid`, `hasError` |
 
-> **Legacy note**: existing code in `src/app/`, `src/add_garment/`, and similar older modules uses `snake_case` for method names (e.g., `save_ticket()`, `reset_all_contents()`). Do **not** rename those — it breaks Qt auto-connect and adds unnecessary diff noise. Use camelCase for all **new** methods. The full list of accepted legacy names and justified exceptions is in [audit.md](audit.md).
+> Legacy note: existing code in `src/app/`, `src/add_garment/`, and similar older modules uses `snake_case` for method names (e.g., `save_ticket()`, `reset_all_contents()`). Do not rename those — it breaks Qt auto-connect and adds unnecessary diff noise. Use camelCase for all **new** methods. The full list of accepted legacy names and justified exceptions is in [audit.md](audit.md).
 
 ---
 
@@ -62,7 +62,7 @@ User-facing means: text in `QMessageBox`, `QLabel`, window titles, `QAction` nam
 
 - Build new windows **in code** with `src/uikit/` (no new `.ui` files): `UiKit::setUpDialog`, an `introPanel`, fields in `QGroupBox` + `QFormLayout`, one `primaryButton` at the right of the action row, `secondaryButton` for the rest, `dateEdit` for dates, a `ResultPanel`, `closeRow`. See `docs/modules/uikit.md`.
 - Report outcomes in the `ResultPanel` with `okHtml` / `warnHtml` / `errorHtml`, not `QMessageBox`. Message boxes only to confirm a destructive action, or for a notice when the window closes right after.
-- Enter in a dialog: build it with `UiKit::setUpDialog` (Enter in a field presses the primary button, or nothing) and its main action with `primaryButton`. A field whose Enter does something else uses `UiKit::onEnter(edit, action)`, never `QLineEdit::returnPressed` - the key also reaches the dialog, which then runs a second action (Imprimir printed twice in 11.0). The exception is a `QMainWindow` with no default button (Recogida's `on_le_search_returnPressed`). A field whose Enter does something else uses `UiKit::onEnter(edit, action)`, never `QLineEdit::returnPressed` - the key also reaches the dialog, which then runs a second action (Imprimir printed twice in 11.0).
+- Enter in a dialog: build it with `UiKit::setUpDialog` (Enter in a field presses the primary button, or nothing) and its main action with `primaryButton`. A field whose Enter does something else uses `UiKit::onEnter(edit, action)`, never `QLineEdit::returnPressed` - the key also reaches the dialog, which then runs a second action (Imprimir printed twice in 11.0). The exception is a `QMainWindow` with no default button (Recogida's `on_le_search_returnPressed`).
 - No fixed point sizes or pixel stylesheets: use the app font, or a size relative to it.
 - Give the widgets a test drives camelCase object names (`leFra`, `btnSave`, `lblResult`); the `pb_` / `le_` prefixes above are for the remaining `.ui` forms.
 - PDFs go through `ReportHtml::writePdf`.
@@ -96,7 +96,7 @@ User-facing means: text in `QMessageBox`, `QLabel`, window titles, `QAction` nam
   q.bindValue(":param", value);   // always use named params
   q.exec();
   ```
-- **Never** build SQL by string concatenation — always use `:named_params` with `bindValue()`.
+- Bind every value with `:named_params` and `bindValue()` instead of concatenating it into the SQL, to rule out SQL injection and keep queries debuggable.
 - No hardcoded paths. The database path is the runtime setting (`dbPath()`); report folders come from `AppSettings`.
 
 ---
@@ -110,7 +110,7 @@ User-facing means: text in `QMessageBox`, `QLabel`, window titles, `QAction` nam
 - Return `bool` or a result struct from anything that can fail.
 - Log failures in English with `qDebug()` (debug-level) or `qWarning()` (unexpected state).
 - Tell the user in Spanish, in the window's `ResultPanel` (see UiKit above), when their input is wrong or they need to act; a `QMessageBox` only to confirm a destructive action.
-- Never silently swallow errors — log even if you don't surface them to the user.
+- Log every error even when the user is not told, so a support log can explain what happened.
 
 ---
 
@@ -119,10 +119,9 @@ User-facing means: text in `QMessageBox`, `QLabel`, window titles, `QAction` nam
 - One class per `.h` / `.cpp` file pair.
 - Header guard format: `#ifndef CLASSNAME_H` / `#define CLASSNAME_H` / `#endif // CLASSNAME_H`
 - Include order: own header first, then Qt headers (`<QObject>`, etc.), then project headers (`"sql_lite.h"`).
-- **Comment sparingly and briefly — this is a hard rule, not a preference.** The default is *no* comment: clear names and small functions make the code speak for itself. Add an inline comment **only at a critical or non-obvious spot** — a workaround, a regulation-driven rule, a subtle ordering/edge case, a deliberate "why this and not the obvious thing". Keep each comment to **one or two lines**. A comment that runs longer than the code it explains, or a multi-line block in front of a function, is almost always wrong: move the long form to the relevant `docs/` file and leave a one-line pointer in the code. Most functions should carry zero or one comment.
-- **Comment the *why*, not the *what*.** `// increment the counter` adds nothing the code doesn't already say. `// reuse fecha_pago - AEAT keys on (emisor, InvoiceID, FechaExpedicion), so the reception date would register a 2nd invoice` earns its place. If a comment only restates the next line, delete it.
-- **Do not duplicate Markdown docs in code comments.** If you have just written (or are about to write) the same explanation in `docs/architecture.md` / `docs/modules/*.md` / `docs/progress_tracker.md`, do NOT also paste it in a code comment. The docs are the long-form reference; code comments are short pointers to the surprising bit. A multi-paragraph block comment in front of a function is almost always wrong — move it to the doc and leave at most one line in the code (e.g. `// Why 3 s: see docs/architecture.md "Data Flow: Ticket Save"`).
-- **Where longer comments are acceptable (the only exceptions):** a *file-header* block at the top of a `.h`/`.cpp` (the file's/class's purpose and key invariants) may run a few lines; *test files* may explain intent, fixtures, and the scenario more liberally, because the test doubles as the spec. Everywhere else, prefer fewer and shorter.
+- Comment sparingly: the default is no comment. Add one or two lines only at a non-obvious spot (a workaround, a regulation-driven rule, a subtle ordering or edge case), and say why, not what: `// reuse fecha_pago - AEAT keys on (emisor, InvoiceID, FechaExpedicion), so the reception date would register a 2nd invoice` earns its place, `// increment the counter` does not. Most functions carry zero or one comment.
+- Long explanations live in `docs/` (`architecture.md`, `modules/*.md`), not in code: the code keeps at most a one-line pointer (e.g. `// Why 3 s: see docs/architecture.md "Data Flow: Ticket Save"`), so the two never drift apart.
+- Longer comments are fine in two places: a *file-header* block at the top of a `.h`/`.cpp` (the file's/class's purpose and key invariants) may run a few lines; *test files* may explain intent, fixtures and the scenario more liberally, because the test doubles as the spec.
 - Function-header comments in headers (`.h`) should be one short line stating the contract (return value, what counts as failure). Anything longer belongs in the module doc.
 - Use `// TODO:` for planned work, `// FIXME:` for known bugs. Do not commit code with `std::exit()` or `abort()` outside of main.
 - Keep functions under ~40 lines. If a method grows beyond that, extract a named helper.

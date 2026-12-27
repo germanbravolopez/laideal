@@ -12,38 +12,6 @@ Release-gating issues: none; the full list is in [progress_tracker.md](progress_
 
 Commands: [README](../README.md#build) (`.\make build`, `.\make test`, `.\make regression`). Workflow, branches and release: [CONTRIBUTING.md](../CONTRIBUTING.md). Building needs the toolchain on `PATH` (PowerShell); `make.ps1` sets it.
 
-## File map
-
-| What | Where |
-|------|-------|
-| Entry point, command-line switches (`--settings`, `--self-check`) | `src/app/main.cpp`, `commandline.h` |
-| Main window (built in code, no `.ui` file), ticket save flow | `src/app/mainwindow.*` (`on_pb_save_clicked`, `saveTicket`, `submitAndPrint`) |
-| The window's Verifactu side (submit, pending replies, the wait, connection tests) | `src/app/verifactucoordinator.*` |
-| Facturas menu: cancel, rectify (R1-R5), export AEAT XML | `src/app/cancelinvoicedialog.*`, `rectifyinvoicedialog.*`, `aeatexport.*`, `aeatexportdialog.*` |
-| Start-up recovery: PENDIENTE rows, refused invoices | `src/app/pendingsubmitsdialog.*`, `refusedinvoicesdialog.*` |
-| Post-update check, one copy per database | `src/app/selfcheck*`, `src/app/instancelock.*` |
-| Settings, UI language | `src/appsettings/` |
-| Settings dialog | `src/settingsdialog/` |
-| Debug log (`~/.laideal.log`) | `src/logging/` |
-| Money, decimal and date text (`displayMoney`, `moneyParse`, `dbDateText`) | `src/textformat/` |
-| All database functions, schema, migrations, shared helpers | `src/sql_lite/sql_lite.*`, `ingresos_schema.h` |
-| Generic list viewer, insert dialog, list PDF | `src/listado/` |
-| Pickup panel, payment, void dialogs, AEAT query summary | `src/recog_prendas/` |
-| Add garments to a ticket | `src/add_garment/` |
-| Supplier-invoice form (stores in `gastos`) | `src/facturas/` |
-| Accounting reports, quarter close | `src/contabilidad/` |
-| Print orchestration; ESC/POS core (builder, renderer, RAW spooler, Status API) | `src/imprimir/`; `src/printing/` |
-| Verifactu facade, backend interface, estado and result types | `src/verifactu/verifactuintegration.*`, `verifactubackend.h`, `verifactutypes.h` |
-| Verifactu gateway (Irene Solutions REST) | `src/verifactu/verifactumanager.*`, `verifactuconfig.*`, `verifactuinvoice.*` |
-| Verifactu direct AEAT client | `src/verifactu/aeat*`, `producerdeclaration.*` |
-| Backups | `src/backup/` |
-| In-app updater | `src/updater/` |
-| Shared UI: dialog style, PDF scaffolding, table views | `src/uikit/`, `src/reporthtml/`, `src/tableview/` |
-| Tests, fakes, UI scripts | `tests/` ([testing/README.md](testing/README.md)) |
-| Build, CI, installer | `CMakeLists.txt`, `make.ps1`, `.github/workflows/`, `releases/` |
-
-Every file, class and concept: [INDEX.md](INDEX.md).
-
 ## Documentation map
 
 | Document | Owns |
@@ -58,33 +26,17 @@ Every file, class and concept: [INDEX.md](INDEX.md).
 | [completed_milestones.md](completed_milestones.md) | Finished work, newest first (older in the archive) |
 | [reviews/](reviews/) | Review reports kept for reference |
 
-## Skills and subagents
+## Workflows and review
 
-Project skills are in `.claude/skills/<name>/SKILL.md`; read the whole file when one applies.
+Repeatable workflows are skills in `.claude/skills/<name>/SKILL.md` and specialist reviewers are subagents in `.claude/agents/`; [INDEX.md](INDEX.md#skills-and-subagents) lists them. Claude Code loads them itself; another agent can follow a `SKILL.md` as a checklist.
 
-| Skill | Use |
-|-------|-----|
-| `/tackle-issue` | A tracker item, end to end |
-| `/debugging` | Something is broken: reproduce, localize, fix the cause, guard with a test |
-| `/update-docs` | After any change; also holds the size limits |
-| `/update-skills` | Create or change a skill or subagent |
-| `/coding-guidelines` | Before writing code |
-| `/release X.Y` | Manual only: the release PR `develop` -> `master` |
-
-Built in: `/code-review`, `/security-review`, `/simplify`.
-
-Subagents (`.claude/agents/`, tier in the `model:` frontmatter; orchestration rules in `CLAUDE.md`):
-
-| Agent | Model | Use |
-|-------|-------|-----|
-| `dead-code-finder` | haiku | Methods declared but never called; remove them or file them in the tracker |
-| `test-engineer` | sonnet | Qt Test coverage for a change, each test proven to fail without the fix |
-| `guidelines-auditor` | sonnet | The audit in `.claude/skills/coding-guidelines/audit.md` |
-| `verifactu-compliance-auditor` | opus | Read-only legal review of changes touching invoices, `verifactu_*` columns, numbering or the QR |
+- The Verifactu compliance review (`verifactu-compliance-auditor`) runs once per release, on everything since the previous one ([CONTRIBUTING.md](../CONTRIBUTING.md#release-xy), step 2), not on each change. A change touching invoices, numbering, estado or the printed QR says so in its milestone entry.
+- Agents do not merge pull requests, publish releases or push tags: a merge into `master` publishes to the shop and cannot be undone. With the checks green, hand the maintainer the exact `gh pr merge` command (Claude Code enforces this in `.claude/settings.json`).
+- Tests and tools talk to the fake Verifactu / AEAT servers; a run against AEAT with the issuer's certificate (`.\make aeat-real`) is the maintainer's.
 
 ## Obligations
 
-1. After every meaningful change run `/update-docs`: tracker, then a milestone entry at the top of `completed_milestones.md`.
+1. After every code change, build and run every suite until green (`.\make test`; Claude Code: `/verify`), then update the docs per `/update-docs`: tracker, then a milestone entry at the top of `completed_milestones.md`.
 2. One owner per topic: link instead of repeating. Keep the size limits in `/update-docs`.
 3. English only, no emojis, no shop data (names, NIFs, phones, real ticket numbers).
 4. Reference documents describe the code as it is; history goes to `completed_milestones.md`.

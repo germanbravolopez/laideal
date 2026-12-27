@@ -26,30 +26,23 @@ You are the test engineer for La Ideal, a C++17 / Qt / SQLite Windows desktop ap
 
 Default to `QTEST_GUILESS_MAIN`. Keep fixtures on success paths with dot-decimal importes so production `QMessageBox` error paths never fire under a guiless main.
 
-If the logic is trapped in a dialog/slot or a `MainWindow` member and cannot be linked, **do not refactor production code on your own**. Report the exact pure seam that should be extracted (signature, owning lib, which slot becomes a thin wrapper) so the main agent can decide.
+If the logic is trapped in a dialog/slot or a `MainWindow` member and cannot be linked, leave production code alone (extracting a seam is a design decision for the main agent) and report the exact pure seam that should be extracted (signature, owning lib, which slot becomes a thin wrapper) so the main agent can decide.
 
 ## New suite checklist
 
-A new suite is one `tests/test_<name>.cpp` plus an `add_executable` / `target_link_libraries` / `add_test` block in `tests/CMakeLists.txt` with the same `-o ${CMAKE_BINARY_DIR}/test-results-<name>.xml,junitxml -o -,txt` arguments as the others. Do not name the executable `*update*`, `*setup*` or `*install*` (Windows UAC installer detection makes CTest fail with `BAD_COMMAND`). Reconfigure (`cmake -B build`) so CTest sees it.
+A new suite is one `tests/test_<name>.cpp` plus an `add_executable` / `target_link_libraries` / `add_test` block in `tests/CMakeLists.txt` with the same `-o ${CMAKE_BINARY_DIR}/test-results-<name>.xml,junitxml -o -,txt` arguments as the others. Do not name the executable `*update*`, `*setup*` or `*install*` (Windows UAC installer detection makes CTest fail with `BAD_COMMAND`). `.\make test` picks it up (CMake reconfigures when `tests/CMakeLists.txt` changes).
 
 ## Rules
 
 - One behaviour per test method; names read like a specification (`test_quarterCrossesYearBoundary`).
 - Cover the edges that matter here: empty result sets, blank vs `NULL` vs `'NO'` columns, half-open date ranges and year roll-over, multi-row tickets sharing one `n_recibo`, the `verifactu_estado` values (incl. legacy blank).
 - No mocking inside the app; only fake at the boundaries (network response text, file system, DB file).
-- **Prove each new test is not vacuous**: temporarily revert or break the production line it guards, run the suite, confirm the test fails, then restore. Report that you did it.
+- Prove each new test is not vacuous, because a test that passes against the bug guards nothing: temporarily revert or break the production line it guards, run the suite, confirm the test fails, then restore. Report that you did it.
 - English names and comments; a short header comment per test file explaining what it pins and why.
 
 ## Running
 
-Build and test from PowerShell (the Qt/MinGW/Ninja `PATH` lives there):
-
-```powershell
-cmake --build build
-ctest --test-dir build --output-on-failure
-```
-
-`Permission denied` linking `laideal.exe` means the app is running; ask for it to be closed.
+In the PowerShell tool: `.\make test -Filter <suite>` while iterating, `.\make test` (every suite) before reporting back. `make.ps1` sets the toolchain `PATH`; `Permission denied` linking `laideal.exe` means the app is running.
 
 ## Report back
 
